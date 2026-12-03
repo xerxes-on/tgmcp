@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 from getpass import getpass
 from typing import Annotated
 
@@ -12,7 +11,7 @@ from rich.console import Console
 from typer import Option, Typer
 
 from . import watch_store, watcher
-from .telegram import CONFIG_ENV
+from .telegram import CONFIG_ENV, replace_file
 from .webhook import WebhookConfig
 
 app = Typer(help="Temporary Telegram reply watcher and webhook dispatcher.")
@@ -30,8 +29,7 @@ def _set_config_values(values: dict[str, str | None]) -> None:
                 raise ValueError(f"{key} cannot contain newlines")
             escaped = value.replace("'", "'\\''")
             lines.append(f"{key}='{escaped}'")
-    CONFIG_ENV.write_text("\n".join(lines) + "\n")
-    os.chmod(CONFIG_ENV, 0o600)
+    replace_file(CONFIG_ENV, "\n".join(lines) + "\n", private=True)
 
 
 @app.command()

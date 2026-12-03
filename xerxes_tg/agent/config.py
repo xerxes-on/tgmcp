@@ -50,7 +50,7 @@ class AgentConfig(BaseModel):
             "confidence_threshold": 0.80,
             "debounce_seconds": 4.0,
             "approval_ttl_minutes": 60,
-            "owned_services": ["ufarm-api", "ufarm-market", "ufarm-billing", "ufarm-auth", "ufarm-notifications"],
+            "owned_services": [],
             "orchestrator_model": "claude-sonnet-4-6",
             "summarizer_model": "claude-haiku-4-5-20251001",
             "max_history_messages": 50,

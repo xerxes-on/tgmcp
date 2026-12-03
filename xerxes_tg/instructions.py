@@ -84,7 +84,7 @@ sends messages as them. Treat it accordingly.
   tool returns "Local rate limit: …", stop, wait the reported seconds, and
   tell the user instead of retrying in a loop.
 - **ACL**: `check_access` raises if a dialog isn't on the allowlist. If you
-  hit a PermissionError, the user must re-run `xerxes-tg setup` to grant
+  hit a PermissionError, the user must run `xerxes-tg chats` to grant
   access — don't try to bypass.
 - Every tool call is written to `~/.local/state/xerxes-tg/audit.jsonl`. The
   user can see exactly what you did via `xerxes-tg audit`.

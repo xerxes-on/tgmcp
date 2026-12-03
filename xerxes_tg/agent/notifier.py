@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import select
 import sys
+import threading
 from typing import TYPE_CHECKING, Any
 
 from rich.console import Console
@@ -59,6 +61,19 @@ def _make_clarify_panel(
     return Panel(lines, title="[blue]❓ Clarification needed[/blue]", border_style="blue")
 
 
+def _read_line(prompt: str, cancelled: threading.Event) -> str:
+    """Like ``input()``, but gives up once ``cancelled`` is set."""
+    sys.stdout.write(prompt)
+    sys.stdout.flush()
+    while not cancelled.is_set():
+        if select.select([sys.stdin], [], [], 0.2)[0]:
+            line = sys.stdin.readline()
+            if not line:
+                raise EOFError
+            return line.strip()
+    raise EOFError
+
+
 async def prompt_approval(approval: dict[str, Any]) -> tuple[str, str]:
     """
     Show the terminal approval UI and wait for user input.
@@ -78,21 +93,27 @@ async def prompt_approval(approval: dict[str, Any]) -> tuple[str, str]:
     else:
         panel = _make_panel(chat_label, draft, confidence, reasoning, incoming)
 
+    cancelled = threading.Event()
+
     def _blocking_prompt() -> tuple[str, str]:
         console.print()
         console.print(panel)
         while True:
-            choice = input("> ").strip().lower()
+            choice = _read_line("> ", cancelled).lower()
             if choice == "a":
                 return ("approved", draft)
             elif choice == "r":
                 return ("rejected", "")
             elif choice == "c":
-                new_text = input("New reply: ").strip()
+                new_text = _read_line("New reply: ", cancelled)
                 return ("approved", new_text) if new_text else ("ignored", "")
             elif choice == "i":
                 return ("ignored", "")
             else:
                 console.print("[dim]Type a/r/c/i[/dim]")
 
-    return await asyncio.to_thread(_blocking_prompt)
+    try:
+        return await asyncio.to_thread(_blocking_prompt)
+    finally:
+        # A blocked thread would otherwise keep the process alive on shutdown.
+        cancelled.set()

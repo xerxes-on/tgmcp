@@ -91,6 +91,7 @@ def rate_limit_tool(action: str) -> Callable:
     return decorator
 
 
+# ReplyTo is left out on purpose, so an agent can keep a conversation going.
 _WRITE_TOOLS = {
     "SendMessage",
     "EditMessage",

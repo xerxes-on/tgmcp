@@ -13,7 +13,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
-from .setup import ALL_AGENTS, CodexCLI, Zed, _Agent, _select_agents
+from .setup import ALL_AGENTS, CodexCLI, Zed, _Agent, _select_agents, write_json_config
 from .telegram import CONFIG_DIR
 
 console = Console()
@@ -33,7 +33,7 @@ def _clean_json(path: Path, servers_key: str) -> bool:
     changed = servers.pop("xerxes-tg", None) is not None
     changed = servers.pop("mcp-telegram", None) is not None or changed
     if changed:
-        path.write_text(json.dumps(data, indent=4) + "\n")
+        write_json_config(path, data)
     return changed
 
 

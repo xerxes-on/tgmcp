@@ -36,9 +36,12 @@ Run the setup wizard:
 xerxes-tg setup
 ```
 
-The wizard currently generates a PyPI-based MCP launcher. For this Git build,
-replace its generated package source with the Git source shown in the
-[MCP config example](#mcp-config-example) before opening your coding client.
+The wizard configures your coding clients to launch the server from this Git
+repository, as shown in the [MCP config example](#mcp-config-example).
+
+Press `b` at any step to go back. Apart from a new Telegram login, nothing is saved
+until you confirm the review at the end. Run it again any time to change a setting;
+unticking a connected client disconnects it.
 
 Or run directly from the source tree:
 
@@ -47,6 +50,13 @@ uv run xerxes-tg setup
 ```
 
 ### Upgrade
+
+```bash
+xerxes-tg update
+```
+
+This shows what's new, asks first, and restarts the watcher if it is running. To
+upgrade from a version without this command:
 
 ```bash
 uv tool install --force --refresh-package xerxes-tg 'git+https://github.com/xerxes-on/tgmcp.git@main'
@@ -91,6 +101,8 @@ because channel bindings belong to the MCP process that created them.
 
 ```bash
 xerxes-tg setup             # interactive configuration wizard
+xerxes-tg chats             # change which chats agents can read and write
+xerxes-tg update            # install the latest version from GitHub
 xerxes-tg run               # start the MCP server (what your coding agent calls)
 xerxes-tg doctor            # health checks: config, session, aliases, agent configs
 xerxes-tg audit [--tail N]  # view recent tool-call history (last 48h)
@@ -138,14 +150,15 @@ args = ["-c", "set -a && . ~/.config/xerxes-tg/config.env && set +a && uvx --fro
 ```
 
 The setup wizard supports Claude Code, Codex CLI, Gemini CLI, Cursor, VS Code
-(Copilot), Windsurf, Zed, Amp, OpenCode, and Roo Code / Cline. It currently writes
-an unpinned PyPI launcher, so apply the Git source above for version 0.6.1 until it
-is available on PyPI. JSON-based clients use the same command and argument array.
+(Copilot), Windsurf, Zed, Amp, OpenCode, and Roo Code / Cline. JSON-based clients
+use the same command and argument array. Config files that are not plain JSON, such
+as settings with comments, are left unchanged; add the entry to those by hand.
 
 ## Access control
 
 Separate read and write allowlists per chat. Write access implies read access.
-Empty allowlists mean unrestricted.
+Empty allowlists mean unrestricted. Run `xerxes-tg chats` to change them, then
+restart your coding agents.
 
 Aliases let tools refer to a chat by name (`dev-group`, `gulom-dm`) instead of a
 raw numeric id. Previously-saved aliases are preserved across setup re-runs —

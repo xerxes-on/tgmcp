@@ -166,18 +166,24 @@ async def run_daemon() -> None:
         "Press [bold]Ctrl+C[/bold] to stop."
     )
 
+    client_task = asyncio.create_task(client.run_until_disconnected())
+    stop_task = asyncio.create_task(stop_event.wait())
     try:
-        # Run client until stop signal
-        await asyncio.gather(
-            client.run_until_disconnected(),
-            stop_event.wait(),
-            return_exceptions=True,
-        )
+        # Stop on a signal or a Telegram disconnect, whichever comes first.
+        await asyncio.wait({client_task, stop_task}, return_when=asyncio.FIRST_COMPLETED)
     finally:
+        stop_task.cancel()
         approval_task.cancel()
         expiry_task.cancel()
-        await buffer.flush_all()
+        # Flush before disconnecting: buffered messages may still need replies.
+        try:
+            await buffer.flush_all()
+        except Exception:
+            logger.exception("Failed to flush buffered messages during shutdown")
         await db.close()
         await client.disconnect()
+        (client_error,) = await asyncio.gather(client_task, return_exceptions=True)
+        if isinstance(client_error, Exception):
+            logger.error("Telegram client stopped with an error", exc_info=client_error)
         pidfile.remove_pidfile()
         console.print("[dim]Agent stopped.[/dim]")

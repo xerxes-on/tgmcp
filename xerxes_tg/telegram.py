@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 from functools import cache
 from getpass import getpass
@@ -24,6 +25,26 @@ _SESSION_NAME = "xerxes_tg_session"
 _LEGACY_SESSION_NAME = "mcp_telegram_session"
 
 _MIGRATED = False
+
+
+def replace_file(path: Path, text: str, *, private: bool = False) -> None:
+    """Write a file in one step, so it is never left empty or half-written.
+
+    ``private`` makes it owner-only; otherwise an existing file keeps its mode.
+    """
+    target = path.resolve()  # keep symlinked dotfiles symlinked
+    tmp = target.with_name(f".{target.name}.xerxes-tg.tmp")
+    try:
+        tmp.touch(mode=0o600)
+        with tmp.open("w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        if target.exists() and not private:
+            shutil.copymode(target, tmp)
+        tmp.replace(target)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def _migrate_legacy_paths() -> None:
